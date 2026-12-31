@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'register' %}Class Leader Sign Up{% else %}Class Leader Login{% endif %} — VisionID{% endblock %}
+
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+      <div class="brand-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>
+        </svg>
+      </div>
+      <span style="font-size:14px; font-weight:600;">VisionID</span>
+    </div>
+
+    <h1 class="page-title" style="font-size:19px;">{% if mode == 'register' %}Leader Registration{% else %}Sign in to VisionID{% endif %}</h1>
+    <p class="page-sub" style="margin-bottom:18px;">
+      {% if mode == 'register' %}
+        Create a class leader account with your assigned sign-up code.
+      {% else %}
+        Manage classes, student invite links, and attendance sessions.
+      {% endif %}
+    </p>
+
+    {% if error %}
+    <div class="banner error" role="alert" style="margin-bottom:14px;">{{ error }}</div>
+    {% endif %}
+
+    {% if mode == 'register' %}
+    <form method="POST" action="/register" style="display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div>
+        <label class="input-label" for="full_name">Full Name</label>
+        <input class="input-field" id="full_name" type="text" name="full_name" required placeholder="Karim Mansour" autocomplete="name">
+      </div>
+      <div>
+        <label class="input-label" for="username">Username</label>
+        <input class="input-field mono" id="username" type="text" name="username" required minlength="3" placeholder="kmansour" autocomplete="username">
+      </div>
+      <div>
+        <label class="input-label" for="email">Email</label>
+        <input class="input-field" id="email" type="email" name="email" required placeholder="karim@university.edu" autocomplete="email">
+      </div>
+      <div>
+        <label class="input-label" for="password">Password (min 8 chars)</label>
+        <input class="input-field" id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+      </div>
+      <div>
+        <label class="input-label" for="signup_code">Leader Sign-Up Code</label>
+        <input class="input-field mono" id="signup_code" type="password" name="signup_code" required placeholder="Enter leader code">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%; margin-top:4px;">Create Leader Account</button>
+    </form>
+    <p class="page-sub" style="margin-top:16px;">Already registered? <a href="/login" style="color:var(--text-primary); font-weight:500;">Sign in</a></p>
+    {% else %}
+    <form method="POST" action="/login" style="display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div>
+        <label class="input-label" for="identifier">Username or Email</label>
+        <input class="input-field" id="identifier" type="text" name="identifier" required autocomplete="username">
+      </div>
+      <div>
+        <label class="input-label" for="password">Password</label>
+        <input class="input-field" id="password" type="password" name="password" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%; margin-top:4px;">Sign In</button>
+    </form>
+    <p class="page-sub" style="margin-top:16px;">Appointed class leader? <a href="/register" style="color:var(--text-primary); font-weight:500;">Register with sign-up code</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

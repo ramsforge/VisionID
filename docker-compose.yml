@@ -1,0 +1,14 @@
+services:
+  visionid:
+    build: .
+    container_name: visionid
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    networks:
+      - crafty_default
+
+networks:
+  crafty_default:
+    external: true

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Student Enrollment — VisionID{% endblock %}
+
+{% block body %}
+<div class="enroll-shell">
+  <header class="enroll-header">
+    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+      {% if cls and cls.course_code %}
+      <span class="mono" style="font-size:12px; color:var(--text-secondary);">{{ cls.course_code }}</span>
+      <span style="color:var(--text-muted);">&middot;</span>
+      {% endif %}
+      <span class="truncate" style="font-size:13.5px; font-weight:500;">{{ cls.class_name if cls else 'Enrollment Link' }}</span>
+    </div>
+  </header>
+
+  <main class="enroll-main">
+    <div class="enroll-card">
+      {% if closed_reason %}
+      <div class="banner error">{{ closed_reason }}</div>
+      {% else %}
+
+      <!-- Step 1: Student Info -->
+      <div id="infoStage">
+        <div style="margin-bottom:18px;">
+          <h1 class="page-title">Enroll in {{ cls.class_name }}</h1>
+          <p class="page-sub">Prof. {{ cls.professor_name }}{% if cls.section %} &middot; {{ cls.section }}{% endif %}</p>
+          <p style="margin:12px 0 0; font-size:12.5px; color:var(--text-secondary); line-height:1.55;">
+            Camera frames are verified in memory across five head angles and discarded immediately. No photographs are ever saved or visible to anyone.
+          </p>
+        </div>
+
+        <form id="infoForm" style="display:flex; flex-direction:column; gap:14px; padding-top:16px; border-top:1px solid var(--border-hairline);">
+          <div>
+            <label class="input-label" for="student_id">Student ID</label>
+            <input class="input-field mono" id="student_id" type="text" required placeholder="e.g., 20261042" autocomplete="off">
+          </div>
+          <div>
+            <label class="input-label" for="full_name">Full Name</label>
+            <input class="input-field" id="full_name" type="text" required placeholder="e.g., Nour El-Din Ali" autocomplete="name">
+          </div>
+          <div id="startErr" class="banner error hidden"></div>
+          <button type="submit" class="btn-primary" id="startBtn" style="width:100%;">Continue to Camera Verification</button>
+        </form>
+      </div>
+
+      <!-- Step 2: 5-Segment Circular Capture -->
+      <div id="captureStage" class="ring-stage hidden">
+        <div style="font-size:12.5px; color:var(--text-secondary);">
+          <span class="mono" style="color:var(--text-primary);" id="angleCountLabel">0 of 5</span> angles verified
+        </div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 272 272" aria-hidden="true">
+            <path id="arc-front" class="seg-arc" d=""></path>
+            <path id="arc-right" class="seg-arc" d=""></path>
+            <path id="arc-down" class="seg-arc" d=""></path>
+            <path id="arc-left" class="seg-arc" d=""></path>
+            <path id="arc-up" class="seg-arc" d=""></path>
+          </svg>
+          <div class="circle-video-mask" id="circleMask">
+            <video id="enrollVideo" class="mirrored" autoplay playsinline muted></video>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <h1 class="page-title" style="font-size:18px;" id="enrollInstruction" aria-live="polite">Starting camera…</h1>
+          <p class="page-sub" style="margin:0;" id="enrollHint">Allow camera permission when prompted.</p>
+        </div>
+
+        <div class="pose-strip" id="poseChips">
+          <span class="pose-chip" data-pose="front">Center</span>
+          <span class="pose-chip" data-pose="left">Left</span>
+          <span class="pose-chip" data-pose="right">Right</span>
+          <span class="pose-chip" data-pose="up">Up</span>
+          <span class="pose-chip" data-pose="down">Down</span>
+        </div>
+
+        <div id="captureErr" class="banner error hidden" style="width:100%; text-align:left;"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%;">
+          <button type="button" class="btn-secondary btn-sm" id="flipCamBtn">Flip Camera</button>
+          <button type="button" class="btn-secondary btn-sm" id="restartEnrollBtn">Restart</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Verification Complete (Clean Hairline Receipt) -->
+      <div id="doneStage" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px;">
+          <div style="width:44px; height:44px; border-radius:999px; background:var(--ok-soft); border:1px solid var(--ok-border); display:flex; align-items:center; justify-content:center; color:var(--ok-text);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <h1 class="page-title" style="font-size:18px;">Enrollment Complete</h1>
+          <p class="page-sub" style="margin:0;">Your profile is now active on your class leader's roster.</p>
+        </div>
+
+        <div class="receipt-rows">
+          <div class="receipt-row">
+            <span style="color:var(--text-secondary);">Name</span>
+            <strong id="doneName" style="font-weight:500;">-</strong>
+          </div>
+          <div class="receipt-row">
+            <span style="color:var(--text-secondary);">Student ID</span>
+            <strong id="doneId" class="mono" style="font-weight:500;">-</strong>
+          </div>
+          <div class="receipt-row">
+            <span style="color:var(--text-secondary);">Verification</span>
+            <span id="doneAngles" class="mono" style="color:var(--ok-text); font-weight:500;">5 of 5 angles</span>
+          </div>
+          <div class="receipt-row">
+            <span style="color:var(--text-secondary);">Photos stored</span>
+            <span style="color:var(--text-primary);">None (0 saved)</span>
+          </div>
+        </div>
+      </div>
+
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if not closed_reason %}
+<script>
+window.VISIONID_ENROLL_TOKEN = "{{ token }}";
+</script>
+<script src="/static/enroll.js?v={{ asset_v }}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.class_name }} — VisionID{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="desktop-sidebar">
+    <div>
+      <a href="/" class="brand-mark" style="padding:0 4px;">
+        <span class="brand-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>
+          </svg>
+        </span>
+        <span>VisionID</span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="/" class="nav-item">
+          <span style="display:flex; align-items:center; gap:8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Classes
+          </span>
+          <span class="mono" style="color:var(--text-muted);">{{ classes|length }}</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label">Courses</div>
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        {% for c in classes %}
+        <a href="/classes/{{ c.id }}" class="nav-item {{ 'active' if c.id == cls.id else '' }}">
+          <span class="truncate">{{ c.class_name }}</span>
+          {% if c.course_code %}<span class="mono shrink-0" style="color:var(--text-muted);">{{ c.course_code }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div style="min-width:0;">
+        <div class="truncate" style="font-size:12.5px; font-weight:500; color:var(--text-primary);">{{ leader.full_name }}</div>
+        <div style="font-size:11.5px; color:var(--text-muted);">Class Leader</div>
+      </div>
+      <form method="POST" action="/logout" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="icon-btn" title="Sign out" aria-label="Sign out">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main-column">
+    <!-- Mobile Topbar -->
+    <header class="mobile-topbar">
+      <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+        <a href="/" class="icon-btn" style="margin-left:-6px;" aria-label="Back to classes">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </a>
+        <div style="min-width:0;">
+          <div class="truncate" style="font-size:13.5px; font-weight:600;">{{ cls.class_name }}</div>
+          {% if cls.course_code %}<div class="mono" style="font-size:11.5px; color:var(--text-muted);">{{ cls.course_code }}</div>{% endif %}
+        </div>
+      </div>
+      <a href="/classes/{{ cls.id }}/attendance" class="btn-primary btn-sm">Scan</a>
+    </header>
+
+    <main class="page-wrap">
+      <!-- Flat Class Header -->
+      <div class="page-header">
+        <div>
+          {% if cls.course_code %}<div class="mono" style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">{{ cls.course_code }}</div>{% endif %}
+          <h1 class="page-title">{{ cls.class_name }}</h1>
+          <p class="page-sub">Prof. {{ cls.professor_name }}{% if cls.section %} &middot; {{ cls.section }}{% endif %}</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <a href="/api/classes/{{ cls.id }}/export.xlsx" class="btn-secondary btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Export .xlsx
+          </a>
+          <a href="/classes/{{ cls.id }}/attendance" class="btn-primary btn-sm">Take Attendance</a>
+        </div>
+      </div>
+
+      <div class="detail-split">
+        <!-- Left Column: Roster & Sessions Tabs -->
+        <section class="surface-card" style="overflow:hidden;">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" id="tabRosterBtn" onclick="switchDetailTab('roster')">
+              Enrolled (<span class="mono">{{ students|length }}</span>)
+            </button>
+            <button type="button" class="tab-btn" id="tabSessionsBtn" onclick="switchDetailTab('sessions')">
+              Sessions (<span class="mono">{{ sessions|length }}</span>)
+            </button>
+          </div>
+
+          <div id="rosterTabPanel">
+            {% if not students %}
+            <p class="page-sub" style="padding:18px 16px; margin:0;">No students enrolled yet. Share the invite link or QR code to enroll classmates.</p>
+            {% else %}
+            <div class="list-divide">
+              {% for st in students %}
+              <div class="list-row" id="student-row-{{ st.id }}">
+                <div style="min-width:0;">
+                  <div class="truncate" style="font-size:14px; font-weight:500;">{{ st.full_name }}</div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-top:2px; font-size:12px; color:var(--text-secondary);">
+                    <span class="mono" style="color:#D1D5DB;">{{ st.student_id_code }}</span>
+                    <span>&middot;</span>
+                    <span>{{ st.verified_angles }}/5 angles</span>
+                    <span>&middot;</span>
+                    <span class="mono">{{ st.enrolled_at[:10] }}</span>
+                  </div>
+                </div>
+                <button type="button" class="reset-btn shrink-0" onclick="removeStudent({{ st.id }}, '{{ st.full_name|e }}')">Reset</button>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+          <div id="sessionsTabPanel" class="hidden">
+            {% if not sessions %}
+            <p class="page-sub" style="padding:18px 16px; margin:0;">No attendance sessions recorded yet. Start one from <strong>Take Attendance</strong>.</p>
+            {% else %}
+            <div class="list-divide">
+              {% for s in sessions %}
+              <div class="list-row">
+                <div style="min-width:0;">
+                  <div class="truncate" style="font-size:14px; font-weight:500;">{{ s.title or 'Regular Session' }}</div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-top:2px; font-size:12px; color:var(--text-secondary);">
+                    <span class="mono">{{ s.session_date }}</span>
+                    <span>&middot;</span>
+                    <span class="mono" style="color:var(--ok-text);">{{ s.present_count }}/{{ students|length }} present</span>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;" class="shrink-0">
+                  <a href="/classes/{{ cls.id }}/attendance?session_id={{ s.id }}" class="btn-secondary btn-sm">Scan</a>
+                  <a href="/api/sessions/{{ s.id }}/export.xlsx" class="btn-secondary btn-sm" title="Download Excel" aria-label="Export session Excel">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  </a>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <!-- Right Column: Enrollment Link & QR -->
+        <aside class="surface-card" style="padding:16px; display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+            <div>
+              <h2 style="margin:0; font-size:14px; font-weight:600;">Enrollment Link</h2>
+              <p class="page-sub" style="margin:2px 0 0;">Students enroll directly from their phone.</p>
+            </div>
+            <span style="font-size:12px; font-weight:500; color:{{ 'var(--ok-text)' if cls.enroll_open else 'var(--warn-text)' }};" id="inviteBadge">
+              {{ 'Open' if cls.enroll_open else 'Paused' }}
+            </span>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:14px;">
+            <img src="/api/classes/{{ cls.id }}/qr" alt="Enrollment QR Code" class="qr-box" id="qrImg">
+            <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:8px;">
+              <input type="text" readonly id="inviteUrlInput" class="input-field mono" style="font-size:12px; min-height:36px;" value="{{ invite_url }}">
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button type="button" class="btn-primary btn-sm" id="copyLinkBtn">Copy Link</button>
+                <button type="button" class="btn-secondary btn-sm" id="toggleInviteBtn">{{ 'Pause' if cls.enroll_open else 'Reopen' }}</button>
+                <button type="button" class="btn-secondary btn-sm" id="regenLinkBtn">Regenerate</button>
+              </div>
+            </div>
+          </div>
+
+          <p style="margin:0; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); font-size:12px; color:var(--text-muted); line-height:1.5;">
+            Student photos are never stored. Only encrypted facial vectors are retained on the roster.
+          </p>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); font-size:12px;">
+            <a href="/enroll/{{ cls.enroll_token }}" target="_blank" style="color:var(--text-primary); font-weight:500;">Open enrollment link →</a>
+            <button type="button" id="deleteClassBtn" style="background:none; border:none; padding:0; font-size:12px; color:var(--text-muted); cursor:pointer;">Delete class</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const classId = {{ cls.id }};
+let enrollOpen = {{ 'true' if cls.enroll_open else 'false' }};
+
+function switchDetailTab(tab) {
+  const isRoster = tab === 'roster';
+  document.getElementById('rosterTabPanel').classList.toggle('hidden', !isRoster);
+  document.getElementById('sessionsTabPanel').classList.toggle('hidden', isRoster);
+  document.getElementById('tabRosterBtn').classList.toggle('active', isRoster);
+  document.getElementById('tabSessionsBtn').classList.toggle('active', !isRoster);
+}
+
+document.getElementById('copyLinkBtn').onclick = async () => {
+  const input = document.getElementById('inviteUrlInput');
+  input.select();
+  await navigator.clipboard?.writeText(input.value).catch(() => {});
+  const btn = document.getElementById('copyLinkBtn');
+  btn.textContent = 'Copied';
+  showToast('Enrollment link copied');
+  setTimeout(() => { btn.textContent = 'Copy Link'; }, 1600);
+};
+
+document.getElementById('toggleInviteBtn').onclick = async () => {
+  const res = await fetch(`/api/classes/${classId}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+    body: JSON.stringify({enroll_open: !enrollOpen}),
+  });
+  if (res.ok) window.location.reload();
+};
+
+document.getElementById('regenLinkBtn').onclick = async () => {
+  if (!confirm('Regenerating the link invalidates the old invite URL. Continue?')) return;
+  const res = await fetch(`/api/classes/${classId}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken()},
+    body: JSON.stringify({regenerate_token: true}),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    document.getElementById('inviteUrlInput').value = data.invite_url;
+    document.getElementById('qrImg').src = `/api/classes/${classId}/qr?t=${Date.now()}`;
+    showToast('New enrollment link generated');
+  }
+};
+
+document.getElementById('deleteClassBtn').onclick = async () => {
+  if (!confirm('Delete this class and all enrolled records?')) return;
+  const res = await fetch(`/api/classes/${classId}`, {
+    method: 'DELETE',
+    headers: {'X-CSRF-Token': getCsrfToken()},
+  });
+  if (res.ok) window.location.href = '/';
+};
+
+async function removeStudent(studentDbId, name) {
+  if (!confirm(`Remove ${name} from this class? They can re-enroll using the invite link.`)) return;
+  const res = await fetch(`/api/students/${studentDbId}`, {
+    method: 'DELETE',
+    headers: {'X-CSRF-Token': getCsrfToken()},
+  });
+  if (res.ok) window.location.reload();
+}
+</script>
+{% endblock %}
